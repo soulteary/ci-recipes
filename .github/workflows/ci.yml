@@ -21,11 +21,11 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
-            go: 1.27.3
+            go: 1.27.4
           - os: macos-latest
-            go: 1.27.3
+            go: 1.27.4
           - os: windows-latest
-            go: 1.27.3
+            go: 1.27.4
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
