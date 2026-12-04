@@ -196,21 +196,12 @@ func parseAddedLines(data []byte) (map[string]map[int]struct{}, error) {
 		if strings.HasPrefix(line, "+++ ") {
 			current = ""
 			inHunk = false
-			name := strings.TrimSpace(strings.TrimPrefix(line, "+++ "))
-			if name == "/dev/null" {
+			name, err := parseAddedDiffPath(line)
+			if err != nil {
+				return nil, err
+			}
+			if name == "" {
 				continue
-			}
-			if strings.HasPrefix(name, `"`) {
-				unquoted, err := strconv.Unquote(name)
-				if err != nil {
-					return nil, fmt.Errorf("invalid quoted diff path: %w", err)
-				}
-				name = unquoted
-			}
-			name = strings.TrimPrefix(name, "b/")
-			name = filepath.ToSlash(name)
-			if name == "" || strings.ContainsRune(name, 0) {
-				return nil, fmt.Errorf("invalid diff path")
 			}
 			current = name
 			sawFile = true
@@ -232,15 +223,7 @@ func parseAddedLines(data []byte) (map[string]map[int]struct{}, error) {
 		if current == "" || !inHunk {
 			continue
 		}
-		switch {
-		case strings.HasPrefix(line, "+") && !strings.HasPrefix(line, "+++"):
-			result[current][newLine] = struct{}{}
-			newLine++
-		case strings.HasPrefix(line, "-") && !strings.HasPrefix(line, "---"):
-		case strings.HasPrefix(line, "\\ No newline at end of file"):
-		default:
-			newLine++
-		}
+		newLine = advanceAddedDiffLine(line, newLine, result[current])
 	}
 	if err := scanner.Err(); err != nil {
 		return nil, err
@@ -249,6 +232,39 @@ func parseAddedLines(data []byte) (map[string]map[int]struct{}, error) {
 		return nil, fmt.Errorf("diff contains no parseable file and hunk headers")
 	}
 	return result, nil
+}
+
+func advanceAddedDiffLine(line string, newLine int, added map[int]struct{}) int {
+	switch {
+	case strings.HasPrefix(line, "+") && !strings.HasPrefix(line, "+++"):
+		added[newLine] = struct{}{}
+		return newLine + 1
+	case strings.HasPrefix(line, "-") && !strings.HasPrefix(line, "---"):
+		return newLine
+	case strings.HasPrefix(line, "\\ No newline at end of file"):
+		return newLine
+	default:
+		return newLine + 1
+	}
+}
+
+func parseAddedDiffPath(line string) (string, error) {
+	name := strings.TrimSpace(strings.TrimPrefix(line, "+++ "))
+	if name == "/dev/null" {
+		return "", nil
+	}
+	if strings.HasPrefix(name, `"`) {
+		unquoted, err := strconv.Unquote(name)
+		if err != nil {
+			return "", fmt.Errorf("invalid quoted diff path: %w", err)
+		}
+		name = unquoted
+	}
+	name = filepath.ToSlash(strings.TrimPrefix(name, "b/"))
+	if name == "" || strings.ContainsRune(name, 0) {
+		return "", fmt.Errorf("invalid diff path")
+	}
+	return name, nil
 }
 
 func countAddedLines(files map[string]map[int]struct{}) int {
