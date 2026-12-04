@@ -7,9 +7,9 @@
     "skipped": 1
   },
   "coverage": {
-    "covered_statements": 4549,
-    "total_statements": 5488,
-    "percentage": 82.89,
+    "covered_statements": 4554,
+    "total_statements": 5496,
+    "percentage": 82.86,
     "threshold": 0
   },
   "packages": [
@@ -46,7 +46,7 @@
       "status": "pass",
       "tests": 70,
       "failed": 0,
-      "coverage": 81.94
+      "coverage": 81.8
     },
     {
       "name": "internal/recipes/runnerfleet",
@@ -67,7 +67,7 @@
       "status": "pass",
       "tests": 27,
       "failed": 0,
-      "coverage": 82.45
+      "coverage": 82.68
     },
     {
       "name": "internal/recipes/wordpress/cosign",
