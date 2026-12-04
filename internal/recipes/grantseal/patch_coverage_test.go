@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"maps"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -182,5 +183,34 @@ func TestParseAddedLines(t *testing.T) {
 	}
 	if _, err := parseAddedLines([]byte("not a unified diff\n")); err == nil {
 		t.Fatal("non-diff input accepted")
+	}
+}
+
+func TestParseAddedLinesQuotedPathsAndDeletedFiles(t *testing.T) {
+	diff := []byte(`--- a/old.go
++++ /dev/null
+@@ -1 +0,0 @@
+-removed file
+--- "a/with space.go"
++++ "b/with space.go"
+@@ -1,2 +3,3 @@
+ before
+-removed line
+\ No newline at end of file
++first addition
++second addition
+`)
+	added, err := parseAddedLines(diff)
+	want := map[int]struct{}{4: {}, 5: {}}
+	if err != nil || len(added) != 1 || !maps.Equal(added["with space.go"], want) {
+		t.Fatalf("parseAddedLines() = %v, %v, want only with space.go lines 4 and 5", added, err)
+	}
+}
+
+func TestParseAddedLinesRejectsInvalidPaths(t *testing.T) {
+	for _, path := range []string{`"b/unterminated`, `"b/invalid\x00path.go"`, "b/"} {
+		if added, err := parseAddedLines([]byte("+++ " + path + "\n@@ -1 +1 @@\n+line\n")); err == nil {
+			t.Errorf("parseAddedLines() accepted %q: %v", path, added)
+		}
 	}
 }
