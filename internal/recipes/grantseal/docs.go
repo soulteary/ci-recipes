@@ -167,6 +167,32 @@ func runDocConsistency(deps dependencies, args []string, stdout, stderr io.Write
 		{description: "doc uses deprecated 'state is reset' anti-rollback phrasing"},
 	}
 
+	if err := inspectConsistencyWorkflows(root, rules); err != nil {
+		return err
+	}
+	if err := inspectConsistencyDocs(root, rules); err != nil {
+		return err
+	}
+
+	violationKinds := 0
+	for _, rule := range rules {
+		if len(rule.matches) == 0 {
+			continue
+		}
+		violationKinds++
+		fmt.Fprintf(stderr, "drift: %s\n", rule.description)
+		for _, match := range rule.matches {
+			fmt.Fprintf(stderr, "  %s\n", match)
+		}
+	}
+	if violationKinds != 0 {
+		return rejected("found %d documentation-consistency drift condition(s)", violationKinds)
+	}
+	fmt.Fprintln(stdout, "doc-consistency check passed: no drift found")
+	return nil
+}
+
+func inspectConsistencyWorkflows(root string, rules []consistencyRule) error {
 	workflowDir := filepath.Join(root, ".github", "workflows")
 	if info, statErr := os.Stat(workflowDir); statErr == nil && info.IsDir() {
 		files, err := collectFiles(workflowDir, func(_ string, entry fs.DirEntry) bool { return !entry.IsDir() })
@@ -188,7 +214,10 @@ func runDocConsistency(deps dependencies, args []string, stdout, stderr io.Write
 	} else if statErr != nil && !os.IsNotExist(statErr) {
 		return usage("inspect workflow dir: %v", statErr)
 	}
+	return nil
+}
 
+func inspectConsistencyDocs(root string, rules []consistencyRule) error {
 	docs, err := collectFiles(root, func(name string, entry fs.DirEntry) bool {
 		return !entry.IsDir() && filepath.Ext(name) == ".md"
 	})
@@ -211,22 +240,6 @@ func runDocConsistency(deps dependencies, args []string, stdout, stderr io.Write
 			return usage("inspect doc %q: %v", name, err)
 		}
 	}
-
-	violationKinds := 0
-	for _, rule := range rules {
-		if len(rule.matches) == 0 {
-			continue
-		}
-		violationKinds++
-		fmt.Fprintf(stderr, "drift: %s\n", rule.description)
-		for _, match := range rule.matches {
-			fmt.Fprintf(stderr, "  %s\n", match)
-		}
-	}
-	if violationKinds != 0 {
-		return rejected("found %d documentation-consistency drift condition(s)", violationKinds)
-	}
-	fmt.Fprintln(stdout, "doc-consistency check passed: no drift found")
 	return nil
 }
 
