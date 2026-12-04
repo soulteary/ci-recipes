@@ -77,3 +77,24 @@ func TestDocConsistencyMissingRootFailsClosed(t *testing.T) {
 	_, _, err := executeTest(t, testDeps(t.TempDir()), "doc", "consistency", "missing")
 	requireExitCode(t, err, 2)
 }
+
+func TestDocConsistencyRejectsUnreadableLines(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		path  string
+		error string
+	}{
+		{"workflow", ".github/workflows/ci.yml", "inspect workflow"},
+		{"Markdown", "README.md", "inspect doc"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			writeTestFile(t, filepath.Join(root, tc.path), strings.Repeat("x", 4*1024*1024+1))
+			_, _, err := executeTest(t, testDeps(root), "doc", "consistency", ".")
+			requireExitCode(t, err, 2)
+			if !strings.Contains(err.Error(), tc.error) {
+				t.Fatalf("diagnostic = %v; want %q context", err, tc.error)
+			}
+		})
+	}
+}
