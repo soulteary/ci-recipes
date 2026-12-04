@@ -4,11 +4,11 @@
 
 | Metric | Value |
 | --- | --- |
-| Total | 225 |
-| Passed | 224 |
+| Total | 226 |
+| Passed | 225 |
 | Failed | 0 |
 | Skipped | 1 |
-| Coverage | 83.04% |
+| Coverage | 83.10% |
 | Threshold | 0.00% |
 
 ### Packages
@@ -19,7 +19,7 @@
 | internal/app | pass | 7 | 0 | 87.80% |
 | internal/cli | pass | 1 | 0 | 76.92% |
 | internal/recipes/errortracer/release | pass | 17 | 0 | 77.01% |
-| internal/recipes/grantseal | pass | 72 | 0 | 82.39% |
+| internal/recipes/grantseal | pass | 73 | 0 | 82.56% |
 | internal/recipes/runnerfleet | pass | 38 | 0 | 90.63% |
 | internal/recipes/stargate/checks | pass | 21 | 0 | 83.79% |
 | internal/recipes/stargate/release | pass | 27 | 0 | 82.45% |
